@@ -10,7 +10,7 @@ FormatValidSpecifiers='%([+-]?([0-9]+|\*)?(\.([0-9]+|\*))?)?[bqdiouxXfeEgGcsnaA]
 tabs -$FormatTabLength &>/dev/null # Set tab width to var
 
 # This function strips (some) invisible characters.
-# It only strips those needed by fluxion, currently.
+# It only strips those needed by comradenet, currently.
 # Parameters: $1 - format
 function format_strip_invisibles() {
   # This function currently only strips the following:
@@ -192,4 +192,4 @@ function format_center_dynamic() {
   FormatCenterDynamic=$(printf "$(echo "$FormatApplyAutosize" | sed -r 's/%[0-9]+s/%s/2')" "" "$1" "")
 }
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

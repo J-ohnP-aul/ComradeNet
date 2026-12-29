@@ -4,21 +4,21 @@ source "$(dirname "$(readlink -f "$0")")/lib/testlib.sh"
 
 tests_init "$(basename "$0")"
 
-# Extract the ESSID decode step straight out of fluxion_get_target() so this
+# Extract the ESSID decode step straight out of comradenet_get_target() so this
 # test tracks the real implementation. The ESSID is attacker-controlled: any
 # nearby access point can broadcast it, and it is decoded for every scan
 # result before the user selects a target.
 DECODE_SNIPPET=$(
   awk '
-    /^fluxion_get_target\(\) \{/ { infunc=1 }
+    /^comradenet_get_target\(\) \{/ { infunc=1 }
     infunc && /local essidLength=/ { capture=1 }
     capture { print }
     capture && /\[\[:cntrl:\]\]/ { exit }
-  ' "$REPO_DIR/fluxion.sh" | sed 's/^ *local //'
+  ' "$REPO_DIR/comradenet.sh" | sed 's/^ *local //'
 )
 
 if [ -z "$DECODE_SNIPPET" ]; then
-  fail "Could not locate the ESSID decode step in fluxion.sh"
+  fail "Could not locate the ESSID decode step in comradenet.sh"
   finish_tests
   exit $?
 fi
@@ -27,7 +27,7 @@ MARKER="$TEST_RUNTIME_DIR/essid_injection_marker"
 
 decode_essid() {
   local candidateAPInfo=$1
-  # fluxion_get_target() normalizes spaces after CSV delimiters before this
+  # comradenet_get_target() normalizes spaces after CSV delimiters before this
   # snippet runs; do the same so the extracted code has its real input.
   candidateAPInfo=$(printf '%s' "$candidateAPInfo" | sed -r 's/,\s*/,/g')
   local i=0
@@ -37,7 +37,7 @@ decode_essid() {
   printf '%s' "${candidatesESSID[0]}"
 }
 
-# Build a scan CSV line (after fluxion's ",\s*" -> "," squeeze) with the
+# Build a scan CSV line (after comradenet's ",\s*" -> "," squeeze) with the
 # given ESSID as field 14. `ssid_length` is a byte count in airodump-ng's
 # CSV, so tests for its escaped notation pass the original byte length as $2.
 csv_line() {
@@ -104,4 +104,4 @@ done
 finish_tests
 exit $?
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

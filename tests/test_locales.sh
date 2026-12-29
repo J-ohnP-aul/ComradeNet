@@ -33,9 +33,9 @@ for locale_file in "$REPO_DIR"/language/*.sh; do
 
   check_required_variables \
     "$locale_file" \
-    FLUXIONInterfaceQuery \
-    FLUXIONAttackQuery \
-    FLUXIONCleanupSuccessNotice
+    COMRADENETInterfaceQuery \
+    COMRADENETAttackQuery \
+    COMRADENETCleanupSuccessNotice
 done
 
 for locale_file in "$REPO_DIR"/attacks/Captive\ Portal/language/*.sh; do
@@ -68,4 +68,4 @@ done
 
 finish_tests
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

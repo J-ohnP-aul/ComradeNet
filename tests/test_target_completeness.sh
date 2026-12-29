@@ -4,40 +4,40 @@ source "$(dirname "$(readlink -f "$0")")/lib/testlib.sh"
 
 tests_init "$(basename "$0")"
 
-# Extract the target-completeness conditions straight out of fluxion.sh's
-# fluxion_target_set() so this test tracks the real implementation instead
+# Extract the target-completeness conditions straight out of comradenet.sh's
+# comradenet_target_set() so this test tracks the real implementation instead
 # of a hand-copied stand-in.
 extract_complete_condition() {
   awk '
-    /^fluxion_target_set\(\) \{/ { infunc=1 }
+    /^comradenet_target_set\(\) \{/ { infunc=1 }
     infunc && /^  if \[\[ \\$/ { capture=1; sub(/^  if /, ""); print; next }
     capture { print }
     capture && /\]\]; then$/ { exit }
-  ' "$REPO_DIR/fluxion.sh" | sed 's/; then$//'
+  ' "$REPO_DIR/comradenet.sh" | sed 's/; then$//'
 }
 
 extract_partial_condition() {
   awk '
-    /^fluxion_target_set\(\) \{/ { infunc=1 }
+    /^comradenet_target_set\(\) \{/ { infunc=1 }
     infunc && /^  elif \[\[ \\$/ { capture=1; sub(/^  elif /, ""); print; next }
     capture { print }
     capture && /\]\]; then$/ { exit }
-  ' "$REPO_DIR/fluxion.sh" | sed 's/; then$//'
+  ' "$REPO_DIR/comradenet.sh" | sed 's/; then$//'
 }
 
 COMPLETE_CONDITION=$(extract_complete_condition)
 PARTIAL_CONDITION=$(extract_partial_condition)
 
 if [ -z "$COMPLETE_CONDITION" ] || [ -z "$PARTIAL_CONDITION" ]; then
-  fail "Could not locate the target-completeness checks in fluxion.sh"
+  fail "Could not locate the target-completeness checks in comradenet.sh"
   finish_tests
   exit $?
 fi
 
 check_target_state() {
-  local FluxionTargetSSID=$1
-  local FluxionTargetMAC=$2
-  local FluxionTargetChannel=$3
+  local ComradeNetTargetSSID=$1
+  local ComradeNetTargetMAC=$2
+  local ComradeNetTargetChannel=$3
   local state
 
   eval "
@@ -84,4 +84,4 @@ assert_contains "$STATE" "none" \
 
 finish_tests
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

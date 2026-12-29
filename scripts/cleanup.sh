@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# Fluxion cleanup script — kills any lingering state from a forced termination.
-# Run as root from anywhere: sudo bash /path/to/fluxion/scripts/cleanup.sh
+# ComradeNet cleanup script — kills any lingering state from a forced termination.
+# Run as root from anywhere: sudo bash /path/to/comradenet/scripts/cleanup.sh
 
 if [ "$(id -u)" -ne 0 ]; then
 	echo "cleanup.sh must be run as root." >&2
 	exit 1
 fi
 
-echo "[*] Killing fluxion processes..."
-pkill -SIGINT -f "fluxion.sh" 2>/dev/null
+echo "[*] Killing comradenet processes..."
+pkill -SIGINT -f "comradenet.sh" 2>/dev/null
 sleep 2
-pkill -9 -f "fluxion.sh" 2>/dev/null
+pkill -9 -f "comradenet.sh" 2>/dev/null
 
 echo "[*] Killing attack service processes..."
 for proc in hostapd dnsmasq lighttpd kea-dhcp4 php-cgi airodump-ng aireplay-ng mdk4 airbase-ng; do
 	pkill -9 "$proc" 2>/dev/null && echo "    killed $proc"
 done
 
-echo "[*] Killing FLUXION tmux sessions..."
-for session in $(tmux ls 2>/dev/null | grep -oE '^FLUXION[^:]*'); do
+echo "[*] Killing COMRADENET tmux sessions..."
+for session in $(tmux ls 2>/dev/null | grep -oE '^COMRADENET[^:]*'); do
 	tmux kill-session -t "$session" 2>/dev/null && echo "    killed tmux session $session"
 done
 
@@ -34,7 +34,7 @@ if [ -x "$_iw" ]; then
 fi
 
 echo "[*] Restoring wireless interfaces..."
-for iface in $(ip link show | grep -oE 'fluxwl[^ :@]+'); do
+for iface in $(ip link show | grep -oE 'cnwl[^ :@]+'); do
 	# Derive original name from MAC: wlx + mac without colons
 	mac=$(ip link show "$iface" 2>/dev/null | awk '/link\//{print $2}')
 	original="wlx${mac//:/}"
@@ -48,8 +48,8 @@ for iface in $(ip link show | grep -oE 'fluxwl[^ :@]+'); do
 done
 
 echo "[*] Restoring ip_forward..."
-if [ -f /tmp/fluxspace/ip_forward ]; then
-	sysctl -w net.ipv4.ip_forward=$(cat /tmp/fluxspace/ip_forward) 2>/dev/null \
+if [ -f /tmp/comradenet/ip_forward ]; then
+	sysctl -w net.ipv4.ip_forward=$(cat /tmp/comradenet/ip_forward) 2>/dev/null \
 		&& echo "    ip_forward restored from saved value"
 else
 	sysctl -w net.ipv4.ip_forward=0 2>/dev/null \
@@ -57,10 +57,10 @@ else
 fi
 
 echo "[*] Cleaning up workspace..."
-rm -rf /tmp/fluxspace/ 2>/dev/null && echo "    /tmp/fluxspace/ removed"
+rm -rf /tmp/comradenet/ 2>/dev/null && echo "    /tmp/comradenet/ removed"
 
 echo "[*] Restoring iptables..."
-# Fluxion saves iptables backup at <fluxion_dir>/iptables-rules
+# ComradeNet saves iptables backup at <comradenet_dir>/iptables-rules
 _script_dir="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)"
 _iptables_bak="$_script_dir/iptables-rules"
 if [ -f "$_iptables_bak" ]; then
@@ -77,4 +77,4 @@ fi
 
 echo "[+] Done."
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

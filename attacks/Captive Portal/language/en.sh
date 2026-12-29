@@ -46,4 +46,4 @@ CaptivePortalConnectivityDisconnectedOption="disconnected (${CGrn}recommended$CC
 CaptivePortalConnectivityEmulatedOption="emulated"
 # >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

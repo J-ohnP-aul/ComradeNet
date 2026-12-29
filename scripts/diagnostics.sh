@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Fluxion Diagnostics Script
+# ComradeNet Diagnostics Script
 # Collects system, tool, and wireless adapter information for troubleshooting.
 # Usage: sudo bash scripts/diagnostics.sh [wireless_interface]
 # If no interface is given, all wireless interfaces are diagnosed.
@@ -29,33 +29,33 @@ cmd_version() {
 	fi
 }
 
-# Resolve fluxion root directory.
+# Resolve comradenet root directory.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ -f "$SCRIPT_DIR/../fluxion.sh" ]; then
-	FLUXION_ROOT="$SCRIPT_DIR/.."
-elif [ -f "./fluxion.sh" ]; then
-	FLUXION_ROOT="."
+if [ -f "$SCRIPT_DIR/../comradenet.sh" ]; then
+	COMRADENET_ROOT="$SCRIPT_DIR/.."
+elif [ -f "./comradenet.sh" ]; then
+	COMRADENET_ROOT="."
 else
-	echo "Error: cannot find fluxion.sh. Run from the fluxion directory or scripts/." >&2
+	echo "Error: cannot find comradenet.sh. Run from the comradenet directory or scripts/." >&2
 	exit 1
 fi
 
 # Source interface utilities if available.
 HAS_IFACE_UTILS=0
-if source "$FLUXION_ROOT/lib/InterfaceUtils.sh" 2>/dev/null; then
+if source "$COMRADENET_ROOT/lib/InterfaceUtils.sh" 2>/dev/null; then
 	HAS_IFACE_UTILS=1
 fi
 
-# ── Fluxion ──────────────────────────────────────────────────────────────────
-section "Fluxion"
-fluxion_version=$(grep -oP 'FLUXIONVersion=\K[0-9]+' "$FLUXION_ROOT/fluxion.sh" 2>/dev/null)
-fluxion_revision=$(grep -oP 'FLUXIONRevision=\K[0-9]+' "$FLUXION_ROOT/fluxion.sh" 2>/dev/null)
-item "Version" "${fluxion_version:-?}.${fluxion_revision:-?}"
-item "Path" "$(cd "$FLUXION_ROOT" && pwd)"
-if command -v git &>/dev/null && [ -d "$FLUXION_ROOT/.git" ]; then
-	item "Git branch" "$(git -C "$FLUXION_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null)"
-	item "Git commit" "$(git -C "$FLUXION_ROOT" log -1 --format='%h %s' 2>/dev/null)"
-	local_changes=$(git -C "$FLUXION_ROOT" status --porcelain 2>/dev/null | wc -l)
+# ── ComradeNet ──────────────────────────────────────────────────────────────────
+section "ComradeNet"
+comradenet_version=$(grep -oP 'COMRADENETVersion=\K[0-9]+' "$COMRADENET_ROOT/comradenet.sh" 2>/dev/null)
+comradenet_revision=$(grep -oP 'COMRADENETRevision=\K[0-9]+' "$COMRADENET_ROOT/comradenet.sh" 2>/dev/null)
+item "Version" "${comradenet_version:-?}.${comradenet_revision:-?}"
+item "Path" "$(cd "$COMRADENET_ROOT" && pwd)"
+if command -v git &>/dev/null && [ -d "$COMRADENET_ROOT/.git" ]; then
+	item "Git branch" "$(git -C "$COMRADENET_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null)"
+	item "Git commit" "$(git -C "$COMRADENET_ROOT" log -1 --format='%h %s' 2>/dev/null)"
+	local_changes=$(git -C "$COMRADENET_ROOT" status --porcelain 2>/dev/null | wc -l)
 	[ "$local_changes" -gt 0 ] && item "Uncommitted changes" "$(warn "$local_changes file(s)")"
 fi
 
@@ -255,7 +255,7 @@ if command -v iptables &>/dev/null && [ "$(id -u)" -eq 0 ]; then
 	item "Active rules" "$rules"
 	nat_rules=$(iptables -t nat -L -n 2>/dev/null | grep -Ecv '^Chain|^target|^$'; true)
 	item "NAT rules" "$nat_rules"
-	if [ -f "$FLUXION_ROOT/iptables-rules" ]; then
+	if [ -f "$COMRADENET_ROOT/iptables-rules" ]; then
 		item "Backup file" "$(ok 'present')"
 	else
 		item "Backup file" "not present"
@@ -274,13 +274,13 @@ if [ -d /etc/apparmor.d ]; then
 	if [ -f /etc/apparmor.d/usr.sbin.kea-dhcp4 ]; then
 		item "kea-dhcp4 profile" "present"
 		if [ -f /etc/apparmor.d/local/usr.sbin.kea-dhcp4 ]; then
-			if grep -q "fluxspace" /etc/apparmor.d/local/usr.sbin.kea-dhcp4 2>/dev/null; then
-				item "kea-dhcp4 fluxspace override" "$(ok 'configured')"
+			if grep -q "comradenet" /etc/apparmor.d/local/usr.sbin.kea-dhcp4 2>/dev/null; then
+				item "kea-dhcp4 comradenet override" "$(ok 'configured')"
 			else
-				item "kea-dhcp4 fluxspace override" "$(warn 'file exists but no fluxspace rule')"
+				item "kea-dhcp4 comradenet override" "$(warn 'file exists but no comradenet rule')"
 			fi
 		else
-			item "kea-dhcp4 fluxspace override" "$(err 'MISSING — kea-dhcp4 will fail to read /tmp/fluxspace/')"
+			item "kea-dhcp4 comradenet override" "$(err 'MISSING — kea-dhcp4 will fail to read /tmp/comradenet/')"
 		fi
 	else
 		item "kea-dhcp4 profile" "not present (OK)"
@@ -314,7 +314,7 @@ fi
 
 # ── Workspace ────────────────────────────────────────────────────────────────
 section "Workspace"
-workspace="/tmp/fluxspace"
+workspace="/tmp/comradenet"
 if [ -d "$workspace" ]; then
 	item "Path" "$workspace (exists)"
 	item "Contents" "$(ls -1 "$workspace" 2>/dev/null | wc -l) items"
@@ -330,4 +330,4 @@ section "End of Diagnostics"
 echo "  Collected at: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 echo "  Paste this output when reporting issues."
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

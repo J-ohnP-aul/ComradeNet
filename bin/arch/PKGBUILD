@@ -1,13 +1,13 @@
-# Maintainer: FluxionNetwork <fluxionnetwork@users.noreply.github.com>
+# Maintainer: J-ohnP-aul <j-ohnp-aul@users.noreply.github.com>
 
-_pkgname=fluxion
+_pkgname=comradenet
 pkgname=$_pkgname-git
 pkgver=r1183.63b821f
 pkgrel=1
-pkgdesc='Fluxion is a security auditing and social-engineering research tool'
-url='https://github.com/FluxionNetwork/fluxion'
+pkgdesc='ComradeNet is a security auditing and social-engineering research tool'
+url='https://github.com/J-ohnP-aul/ComradeNet'
 license=('GPL3')
-source=('git://github.com/FluxionNetwork/fluxion.git#branch=master')
+source=('git://github.com/J-ohnP-aul/ComradeNet.git#branch=master')
 
 depends=(
   'aircrack-ng' 'bash>=4.2' 'coreutils'
@@ -16,8 +16,8 @@ depends=(
 )
 
 makedepends=('binutils' 'coreutils' 'git')
-conflicts=('fluxion-git')
-provides=('fluxion-git')
+conflicts=('comradenet-git')
+provides=('comradenet-git')
 sha256sums=('SKIP')
 arch=('any')
 
@@ -47,20 +47,20 @@ package() {
   cd "$srcdir/$_pkgname"
 
   mkdir -p "$pkgdir/usr/bin"
-  mkdir -p "$pkgdir/usr/share/fluxion"
+  mkdir -p "$pkgdir/usr/share/comradenet"
 
-  install -Dm644 -t "$pkgdir/usr/share/doc/fluxion/" README.md
-  install -Dm644 -t "$pkgdir/usr/local/man/man1/" docs/man/fluxion.1
+  install -Dm644 -t "$pkgdir/usr/share/doc/comradenet/" README.md
+  install -Dm644 -t "$pkgdir/usr/local/man/man1/" docs/man/comradenet.1
 
   rm -rf *.md .git* *.yml .project .editorconfig 
 
-  cp -a --no-preserve=ownership * "$pkgdir/usr/share/fluxion"
+  cp -a --no-preserve=ownership * "$pkgdir/usr/share/comradenet"
 
-  cat > "$pkgdir/usr/bin/fluxion" << EOF
+  cat > "$pkgdir/usr/bin/comradenet" << EOF
 #!/bin/sh
-cd /usr/share/fluxion
-exec bash fluxion.sh "\${@}"
+cd /usr/share/comradenet
+exec bash comradenet.sh "\${@}"
 EOF
 
-  chmod a+x "$pkgdir/usr/bin/fluxion"
+  chmod a+x "$pkgdir/usr/bin/comradenet"
 }

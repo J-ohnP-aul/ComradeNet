@@ -248,4 +248,4 @@ function interface_reidentify() {
   return $result
 }
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

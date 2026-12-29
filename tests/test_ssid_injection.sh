@@ -5,7 +5,7 @@ source "$(dirname "$(readlink -f "$0")")/lib/testlib.sh"
 tests_init "$(basename "$0")"
 
 # The target's ESSID is chosen by whoever runs the access point. These tests
-# feed hostile ESSIDs through every place where Fluxion turns the ESSID into
+# feed hostile ESSIDs through every place where ComradeNet turns the ESSID into
 # shell, sed or HTML source, using code extracted from the real scripts.
 
 CP_ATTACK="$REPO_DIR/attacks/Captive Portal/attack.sh"
@@ -23,13 +23,13 @@ extract_function() {
 HELPERS=$(
   extract_function captive_portal_html_escape "$CP_ATTACK"
   extract_function captive_portal_sed_replacement "$CP_ATTACK"
-  extract_function fluxion_target_normalize_SSID "$REPO_DIR/fluxion.sh"
+  extract_function comradenet_target_normalize_SSID "$REPO_DIR/comradenet.sh"
 )
 eval "$HELPERS"
 
-for fn in captive_portal_html_escape captive_portal_sed_replacement fluxion_target_normalize_SSID; do
+for fn in captive_portal_html_escape captive_portal_sed_replacement comradenet_target_normalize_SSID; do
   if ! declare -F "$fn" >/dev/null; then
-    fail "Could not load $fn from the Fluxion sources"
+    fail "Could not load $fn from the ComradeNet sources"
     finish_tests
     exit $?
   fi
@@ -69,12 +69,12 @@ else
     rm -f "$MARKER"
     template="$TEST_RUNTIME_DIR/index.html"
     printf '%s\n' '<p>$APTargetSSID</p>' >"$template"
-    FluxionTargetSSID=$payload
-    FluxionTargetMAC="AA:BB:CC:DD:EE:FF"
-    FluxionTargetChannel="6"
-    sedSSID=$(captive_portal_sed_replacement "$(captive_portal_html_escape "$FluxionTargetSSID")")
-    sedMAC=$(captive_portal_sed_replacement "$(captive_portal_html_escape "$FluxionTargetMAC")")
-    sedChannel=$(captive_portal_sed_replacement "$(captive_portal_html_escape "$FluxionTargetChannel")")
+    ComradeNetTargetSSID=$payload
+    ComradeNetTargetMAC="AA:BB:CC:DD:EE:FF"
+    ComradeNetTargetChannel="6"
+    sedSSID=$(captive_portal_sed_replacement "$(captive_portal_html_escape "$ComradeNetTargetSSID")")
+    sedMAC=$(captive_portal_sed_replacement "$(captive_portal_html_escape "$ComradeNetTargetMAC")")
+    sedChannel=$(captive_portal_sed_replacement "$(captive_portal_html_escape "$ComradeNetTargetChannel")")
     eval "$SED_LINE \"\$template\"" 2>/dev/null
     assert_not_executed "sed template ran a command for SSID $payload" \
       "sed template treats SSID $payload as text"
@@ -101,8 +101,8 @@ fi
 
 echo "Test 4: normalized SSIDs used in generated script paths are inert"
 for payload in "${PAYLOADS[@]}" "Café WiFi" "../../etc/passwd"; do
-  FluxionTargetSSID=$payload
-  clean=$(fluxion_target_normalize_SSID)
+  ComradeNetTargetSSID=$payload
+  clean=$(comradenet_target_normalize_SSID)
   if [[ "$clean" =~ ^[A-Za-z0-9_-]*$ ]]; then
     pass "SSID $payload normalizes to safe name $clean"
   else
@@ -114,8 +114,8 @@ for payload in "${PAYLOADS[@]}" "Café WiFi" "../../etc/passwd"; do
   assert_not_executed "normalized SSID path ran a command for $payload" \
     "normalized SSID path is inert for $payload"
 done
-FluxionTargetSSID="MyHome-Net_5G"
-assert_contains "$(fluxion_target_normalize_SSID)" "MyHome-Net_5G" \
+ComradeNetTargetSSID="MyHome-Net_5G"
+assert_contains "$(comradenet_target_normalize_SSID)" "MyHome-Net_5G" \
   "A plain SSID normalizes unchanged"
 
 echo "Test 5: airbase-ng command string"
@@ -131,7 +131,7 @@ else
     APServiceSSID=$payload
     APServiceChannel=6
     APServiceMAC="AA:BB:CC:DD:EE:FF"
-    APServiceInterface="fluxwl0"
+    APServiceInterface="cnwl0"
     eval "command=$AIRBASE_LINE"
 
     # tmux mode: the command is written verbatim into a bash script.
@@ -146,7 +146,7 @@ else
       fail "airbase-ng did not receive the exact SSID $payload"
     fi
 
-    # Scan-only/headless mode: fluxion_window_open runs "eval $command".
+    # Scan-only/headless mode: comradenet_window_open runs "eval $command".
     rm -f "$MARKER"
     (PATH="$STUB_DIR:$PATH"; eval $command) 2>/dev/null
     assert_not_executed "airbase-ng eval ran a command for SSID $payload" \
@@ -157,4 +157,4 @@ fi
 finish_tests
 exit $?
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

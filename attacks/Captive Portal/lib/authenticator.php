@@ -30,7 +30,7 @@
   if(!empty($candidate_key))
   {
     // Increment hit attempts.
-    $page_hits_log_path = ("$FLUXIONWorkspacePath/hit.txt");
+    $page_hits_log_path = ("$COMRADENETWorkspacePath/hit.txt");
     $page_hits = file($page_hits_log_path)[0] + 1;
     $page_hits_log = fopen($page_hits_log_path, "w");
     fputs($page_hits_log, $page_hits);
@@ -39,14 +39,14 @@
     // Password attempt log, written by the authenticator loop.
     // Notice: The value in the string below will be substituted
     // by the script once the autheticator script is deployed.
-    $attempt_log_path = "$FLUXIONWorkspacePath/pwdattempt.txt";
+    $attempt_log_path = "$COMRADENETWorkspacePath/pwdattempt.txt";
     $attempt_log_file = fopen($attempt_log_path, "w");
     fwrite($attempt_log_file, $candidate_key);
     fwrite($attempt_log_file, "\n");
     fclose($attempt_log_file);
 
     // Client IP log, written by the authenticator loop.
-    $clients_IP_log_path = "$FLUXIONWorkspacePath/ip_hits";
+    $clients_IP_log_path = "$COMRADENETWorkspacePath/ip_hits";
     $client_IP = $_SERVER['REMOTE_ADDR'];
     $clients_IP_file = fopen($clients_IP_log_path, "w");
     fwrite($clients_IP_file, $client_IP);

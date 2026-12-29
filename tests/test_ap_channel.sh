@@ -27,8 +27,8 @@ eval "$channel_supported_source"
 # Mirrors the fallback used at every AP-channel consumer in the attack module.
 effective_ap_channel() {
   local CaptivePortalAccessPointChannel=$1
-  local FluxionTargetChannel=$2
-  echo "${CaptivePortalAccessPointChannel:-$FluxionTargetChannel}"
+  local ComradeNetTargetChannel=$2
+  echo "${CaptivePortalAccessPointChannel:-$ComradeNetTargetChannel}"
 }
 
 assert_supported() {
@@ -82,4 +82,4 @@ echo "=== Results: $PASS passed, $FAIL failed ==="
 
 finish_tests
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

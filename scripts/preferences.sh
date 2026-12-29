@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
-# export FLUXIONAuto=1
-# export FLUXIONDebug=1
-# export FLUXIONWIKillProcesses=1
-# export FLUXIONWIReloadDriver=1
+# export COMRADENETAuto=1
+# export COMRADENETDebug=1
+# export COMRADENETWIKillProcesses=1
+# export COMRADENETWIReloadDriver=1
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

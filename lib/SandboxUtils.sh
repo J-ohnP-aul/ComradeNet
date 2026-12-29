@@ -34,4 +34,4 @@ function sandbox_remove_workfile() {
   eval "rm -r $1 &> $SandboxOutputDevice"
 }
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END

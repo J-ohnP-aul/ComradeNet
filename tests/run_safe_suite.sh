@@ -33,4 +33,4 @@ fi
 
 echo "All safe test scripts passed."
 
-# FLUXSCRIPT END
+# COMRADENETSCRIPT END
