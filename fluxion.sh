@@ -39,6 +39,15 @@ FLUXIONSkipDependencies=1
 # Check if there are any missing dependencies
 FLUXIONMissingDependencies=0
 
+# Captive Portal fixed identity. The portal does not scan for a target: the
+# fake access point uses this MAC and channel, and the user only types the
+# network name (SSID) before the attack menu.
+FLUXIONPortalFixedMAC="02:11:22:33:44:55"
+FLUXIONPortalFixedChannel="6"
+FLUXIONPortalAutoSSID="Free WiFi"
+FLUXIONPortalSSID=""
+FLUXIONPortalInterface=""
+
 
 # ============================================================ #
 # ================= < Script Sanity Checks > ================= #
@@ -1032,6 +1041,80 @@ fluxion_set_language() {
       echo "FluxionLanguage=$FluxionLanguage" >> "$FLUXIONPreferencesFile"
     fi
   fi
+}
+
+# ============= < Captive Portal Setup > ============= #
+# Wireless interfaces the operator can pick for the fake access point.
+fluxion_portal_interfaces() {
+  interface_list_wireless
+  local interface
+  for interface in "${InterfaceListWireless[@]}"; do
+    echo "$interface"
+  done
+}
+
+fluxion_unset_portal_target() {
+  if [ ! "$FLUXIONPortalSSID" ] && [ ! "$FLUXIONPortalInterface" ]; then
+    return 1
+  fi
+
+  FLUXIONPortalSSID=""
+  FLUXIONPortalInterface=""
+  return 0
+}
+
+# Asks for the fake access point's interface and network name. Runs before
+# the attack menu, so the Captive Portal attack starts with no scan at all.
+fluxion_set_portal_target() {
+  if [ "$FLUXIONPortalInterface" ] && [ "$FLUXIONPortalSSID" ]; then
+    return 0
+  fi
+
+  fluxion_unset_portal_target
+
+  if [ ! "$FLUXIONPortalInterface" ]; then
+    fluxion_header
+    if ! fluxion_get_interface fluxion_portal_interfaces \
+      "$FLUXIONPortalInterfaceQuery"; then
+      return 1
+    fi
+    FLUXIONPortalInterface="$FluxionInterfaceSelected"
+    if [ ! "$FLUXIONPortalInterface" ]; then return 1; fi
+  fi
+
+  if [ ! "$FLUXIONPortalSSID" ]; then
+    if [ "$FLUXIONAuto" ]; then
+      FLUXIONPortalSSID="$FLUXIONPortalAutoSSID"
+    else
+      local portalSSID=""
+      local portalSSIDBytes=0
+      while [ ! "$portalSSID" ]; do
+        fluxion_header
+
+        echo -e "$FLUXIONVLine $FLUXIONPortalSSIDQuery"
+        echo
+        echo -ne "$FLUXIONPrompt"
+        read -r portalSSID
+
+        if [ ! "$portalSSID" ]; then continue; fi
+
+        # SSID must fit hostapd's 32 byte limit and must not hold control
+        # characters (they would break the hostapd config file).
+        portalSSIDBytes=$(LC_ALL=C printf '%s' "$portalSSID" | wc -c)
+        if [[ "$portalSSID" == *[[:cntrl:]]* ]] || [ "$portalSSIDBytes" -gt 32 ]; then
+          echo
+          echo -e "$FLUXIONVLine $FLUXIONPortalSSIDInvalidError"
+          sleep 3
+          portalSSID=""
+        fi
+      done
+      FLUXIONPortalSSID="$portalSSID"
+    fi
+  fi
+
+  echo "Portal setup: interface=$FLUXIONPortalInterface SSID=\"$FLUXIONPortalSSID\"" \
+    >> "$FLUXIONOutputDevice"
+  return 0
 }
 
 # ====================== < Interfaces > ====================== #
@@ -3065,6 +3148,9 @@ fluxion_run_attack() {
     fluxion_handle_exit
   fi
 
+  # Ask for the portal interface and SSID again on the next attack.
+  fluxion_unset_portal_target
+
   fluxion_unprep_attack
   fluxion_unset_attack
 }
@@ -3303,6 +3389,7 @@ fluxion_main() {
   # I've reported the bug, we can add it when fixed.
   local sequence=(
     "set_language"
+    "set_portal_target"
     "set_attack"
     "prep_attack"
     "run_attack"

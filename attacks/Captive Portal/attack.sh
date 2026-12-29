@@ -115,6 +115,9 @@ captive_portal_set_ap_interface() {
     echo "Running get ap interface." >> $FLUXIONOutputDevice
     if [ "$FLUXIONAPInterface" ]; then
       FluxionInterfaceSelected="$FLUXIONAPInterface"
+    elif [ "$FLUXIONPortalInterface" ]; then
+      # Interface picked before the attack menu for the fake access point.
+      FluxionInterfaceSelected="$FLUXIONPortalInterface"
     elif ! fluxion_get_interface captive_portal_ap_interfaces \
       "$CaptivePortalAccessPointInterfaceQuery"; then
       echo "Failed to get ap interface" >> $FLUXIONOutputDevice
@@ -512,115 +515,6 @@ function captive_portal_set_ap_service() {
 
   # AP Service: Load the service's helper routines.
   source "$FLUXIONLibPath/ap/$CaptivePortalAPService.sh"
-}
-
-captive_portal_unset_authenticator() {
-  if [ ! "$CaptivePortalAuthenticatorMode" ]; then return 0; fi
-
-  case "$CaptivePortalAuthenticatorMode" in
-    "hash"*)
-      echo "Unset hash is done automatically." >> $FLUXIONOutputDevice ;;
-  esac
-
-  CaptivePortalAuthenticatorMode=""
-
-  return 1
-}
-
-captive_portal_set_authenticator() {
-  if [ "$CaptivePortalAuthenticatorMode" ]; then
-    case "$CaptivePortalAuthenticatorMode" in
-      "hash"*)
-        if [ "$CaptivePortalHashPath" ]; then
-          echo "Captive Portal authentication mode is already set, skipping!" \
-            >> $FLUXIONOutputDevice
-          return 0
-        fi
-        ;;
-    esac
-  fi
-
-  captive_portal_unset_authenticator
-
-  if [ "$FLUXIONAuto" ]; then
-    CaptivePortalAuthenticatorMode="$CaptivePortalVerificationMethodCowpattyOption"
-  else
-    fluxion_header
-
-    echo -e "$FLUXIONVLine $CaptivePortalVerificationMethodQuery"
-    echo
-
-    fluxion_target_show
-
-    local choices=(
-      "$CaptivePortalVerificationMethodCowpattyOption"
-      "$CaptivePortalVerificationMethodAircrackNG"
-    )
-
-    # Add pyrit to the options if available.
-    if [ -x "$(command -v pyrit)" ]; then
-      choices+=("$CaptivePortalVerificationMethodPyritOption")
-    fi
-
-    # Add back option.
-    choices+=("$FLUXIONGeneralBackOption")
-
-    io_query_choice "" choices[@]
-
-    echo
-
-    CaptivePortalAuthenticatorMode="${IOQueryChoice}"
-  fi
-
-  # If we're going back, reset everything and abort.
-  if [[ \
-    "$CaptivePortalAuthenticatorMode" == \
-    "$FLUXIONGeneralBackOption" ]]; then
-    captive_portal_unset_authenticator
-    return -1
-  fi
-  #fi
-
-  # Process the authentication method selected.
-  local result=1 # Assume failure at first.
-  case "$CaptivePortalAuthenticatorMode" in
-    "hash"*)
-      # Pass default path if no path is set yet.
-      if [ ! "$CaptivePortalHashPath" ]; then
-        CaptivePortalHashPath="$FLUXIONPath/attacks/Handshake Snooper/handshakes/$FluxionTargetSSIDClean-$FluxionTargetMAC.cap"
-      fi
-
-      fluxion_hash_get_path \
-        "$CaptivePortalHashPath" "$FluxionTargetMAC" "$FluxionTargetSSID"
-      result=$?
-
-      # Only cache the path once it actually resolved to a real file. On
-      # failure or back-out, clear it: leaving a non-empty bogus value here
-      # makes the next attempt (e.g. after switching verification method) skip
-      # the default-path derivation and the "use found hash" offer, dropping
-      # the user straight into the manual path prompt.
-      if [ $result -eq 0 ] && [ -f "$FluxionHashPath" ] && [ -s "$FluxionHashPath" ]; then
-        CaptivePortalHashPath="$FluxionHashPath"
-      else
-        CaptivePortalHashPath=""
-      fi
-
-      if [ $result -eq 255 ] || [ $result -eq -1 ]; then
-        # User backed out; bubble up so caller can show previous menu.
-        return -1
-      fi
-
-      if [ $result -ne 0 ]; then
-        echo "Failed to set a hash path!" >> $FLUXIONOutputDevice
-      fi
-      ;;
-  esac
-
-  # Assure authentication method processing succeeded, abort otherwise.
-  if [ $result -ne 0 ]; then
-    echo "Auth-mode error code $result!" >> $FLUXIONOutputDevice
-    return 1
-  fi
 }
 
 captive_portal_run_certificate_generator() {
@@ -1607,35 +1501,6 @@ done
 # ============================================================ #
 # ===================== < Fluxion Hooks > ==================== #
 # ============================================================ #
-attack_targetting_interfaces() {
-  interface_list_wireless
-  local interface
-  for interface in "${InterfaceListWireless[@]}"; do
-    echo "$interface"
-  done
-}
-
-attack_tracking_interfaces() {
-  # Determine required band from target channel.
-  local __requiredBand=""
-  if [ "$FluxionTargetChannel" ]; then
-    local __ch=$(echo "$FluxionTargetChannel" | grep -oE '[0-9]+' | head -1)
-    if [ -n "$__ch" ] && [ "$__ch" -gt 14 ]; then
-      __requiredBand="5GHz"
-    fi
-  fi
-  interface_list_wireless
-  local interface
-  for interface in "${InterfaceListWireless[@]}"; do
-    if [ "$__requiredBand" ]; then
-      interface_bands "$interface" 2>/dev/null
-      if [[ "${InterfaceBands:-}" != *"$__requiredBand"* ]]; then continue; fi
-    fi
-    echo "$interface"
-  done
-  echo "" # This enables the Skip option.
-}
-
 unprep_attack() {
   CaptivePortalState="Not Ready"
 
@@ -1644,7 +1509,6 @@ unprep_attack() {
   captive_portal_unset_user_interface
   captive_portal_unset_connectivity
   captive_portal_unset_certificate
-  captive_portal_unset_authenticator
   captive_portal_unset_ap_channel
   captive_portal_unset_ap_interface
   captive_portal_unset_jammer_interface
@@ -1653,15 +1517,41 @@ unprep_attack() {
   return 0
 }
 
+# Sets the fake access point identity. Captive Portal does not scan a target:
+# the SSID is typed before the attack menu, and the MAC and channel are fixed
+# defaults, so there is no target to pick and no jammer.
+captive_portal_apply_fixed_target() {
+  FluxionTargetSSID="${FLUXIONPortalSSID:-$FLUXIONPortalAutoSSID}"
+  FluxionTargetMAC="${FLUXIONPortalFixedMAC:-02:11:22:33:44:55}"
+  FluxionTargetRogueMAC="$FluxionTargetMAC"
+  FluxionTargetChannel="${FLUXIONPortalFixedChannel:-6}"
+  FluxionTargetEncryption="WPA2"
+  FluxionTargetMaker=""
+  FluxionTargetSSIDClean=$(fluxion_target_normalize_SSID)
+
+  echo "Captive Portal fixed target: SSID=\"$FluxionTargetSSID\" MAC=$FluxionTargetMAC Channel=$FluxionTargetChannel" \
+    >> "$FLUXIONOutputDevice"
+}
+
 prep_attack() {
+  captive_portal_apply_fixed_target
+
+  # Fixed settings: no handshake file (.cap), no password check, no jammer,
+  # no SSL. Only the portal page is asked to the user.
+  CaptivePortalJammerInterface=""
+  CaptivePortalJammerInterfaceOriginal=""
+  option_deauth=""
+  CaptivePortalAuthenticatorMode=""
+  CaptivePortalHashPath=""
+  CaptivePortalAccessPointChannel="${FLUXIONPortalFixedChannel:-6}"
+  CaptivePortalAPService="hostapd"
+  CaptivePortalSSL="disabled"
+  CaptivePortalConnectivity="disconnected"
+
   local sequence=(
-    "set_jammer_interface"
     "set_ap_interface"
-    "set_deauth_method"
-    "set_deauth_target"
     "set_ap_channel"
     "set_ap_service"
-    "set_authenticator"
     "set_certificate"
     "set_connectivity"
     "set_user_interface"
@@ -1756,6 +1646,10 @@ captive_portal_stop_jammer_service() {
 
 captive_portal_start_jammer_service() {
   if [ "$CaptivePortalJammerServiceXtermPID" ]; then return 0; fi
+  # No jammer in the direct portal flow: no target and no deauth method.
+  if [ -z "$CaptivePortalJammerInterface" ] || [ -z "$option_deauth" ]; then
+    return 0
+  fi
 
   echo -e "$FLUXIONVLine $CaptivePortalStartingJammerServiceNotice"
 
