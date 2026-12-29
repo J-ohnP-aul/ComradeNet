@@ -8,36 +8,25 @@
   <title>$DIALOG_WEB_ERROR - $htmlSSID</title>
   <link rel="stylesheet" href="css/portal.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="wrap">
-      <span class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.2a10.5 10.5 0 0 1 15 0"/><path d="M8 15.7a5.6 5.6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
-        </span>
-        <span>$DIALOG_WEB_BRAND</span>
+<body class="result-body">
+  <div class="result-shell">
+    <span class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.2a10.5 10.5 0 0 1 15 0"/><path d="M8 15.7a5.6 5.6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
       </span>
-    </div>
-  </header>
+      <span>$DIALOG_WEB_BRAND</span>
+    </span>
 
-  <main>
-    <section class="status">
-      <div class="status-card">
-        <div class="status-icon err" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5v6.8"/><circle cx="12" cy="17.4" r="1.1" fill="currentColor" stroke="none"/></svg>
-        </div>
-        <h1>$DIALOG_WEB_ERROR</h1>
-        <p>$DIALOG_WEB_ERROR_TEXT</p>
-        <a class="primary" href="index.html">$DIALOG_WEB_BACK</a>
+    <section class="status-card" aria-labelledby="errTitle">
+      <div class="status-icon err" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5v6.8"/><circle cx="12" cy="17.4" r="1.1" fill="currentColor" stroke="none"/></svg>
       </div>
+      <h1 id="errTitle">$DIALOG_WEB_ERROR</h1>
+      <p>$DIALOG_WEB_ERROR_TEXT</p>
+      <a class="primary" href="index.html">$DIALOG_WEB_BACK</a>
     </section>
-  </main>
 
-  <footer class="site-footer">
-    <div class="wrap">
-      <span class="brandline">$DIALOG_WEB_BRAND</span>
-      <span>$DIALOG_WEB_FOOTER</span>
-    </div>
-  </footer>
+    <p class="result-foot">$DIALOG_WEB_FOOTER</p>
+  </div>
 </body>
 </html>

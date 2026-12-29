@@ -674,82 +674,16 @@ captive_portal_unset_user_interface() {
 captive_portal_set_user_interface() {
   local -r attackPath="$COMRADENETPath/attacks/Captive Portal"
 
-  # Skip setting UI if one is selected and is a custom or a generic portal.
-  if [ "$CaptivePortalUserInterface" != "" ] && [ \
-    -d "$attackPath/sites/$CaptivePortalUserInterface.portal" -o \
-    -f "$attackPath/generic/languages/$CaptivePortalUserInterface.lang" ]; then
+  # ComradeNet has one portal only: the voucher code page.
+  # There is no portal menu and no other template to pick.
+  if [ -f "$attackPath/generic/languages/English.lang" ]; then
+    CaptivePortalUserInterface="English"
     return 0
   fi
 
-  captive_portal_unset_user_interface
-
-  if [ "$COMRADENETAuto" ]; then
-    # Auto mode: use generic English portal.
-    if [ -f "$attackPath/generic/languages/English.lang" ]; then
-      CaptivePortalUserInterface="English"
-      return 0
-    fi
-    return 1
-  fi
-
-  local sites=()
-
-  # Attempt adding generic portals only if the directory exists.
-  if [ -d "$COMRADENETPath/attacks/Captive Portal/generic/languages" ]; then
-    # Normalize the names of the generic portals for presentation.
-    for site in "$COMRADENETPath/attacks/Captive Portal/generic/languages/"*.lang; do
-      sites+=("${CaptivePortalGenericInterfaceOption}_$(basename "${site%.lang}")")
-    done
-  fi
-
-  # Attempt adding custom portals only if the directory exists.
-  if [ -d "$COMRADENETPath/attacks/Captive Portal/sites" ]; then
-    # Retrieve available portal sites and strip the .portal extension.
-    for site in "$COMRADENETPath/attacks/Captive Portal/sites/"*.portal; do
-      sites+=("$(basename "${site%.portal}")")
-    done
-  fi
-
-  local sitesIdentifier=("${sites[@]/_*/}" "$COMRADENETGeneralBackOption")
-  local sitesLanguage=("${sites[@]/*_/}")
-
-  format_center_dynamic "$CRed[$CYel%02d$CRed]$CClr %-44b $CBlu%10s$CClr"
-  local queryFieldOptionsFormat=$FormatCenterDynamic
-
-  comradenet_header
-
-  echo -e "$COMRADENETVLine $CaptivePortalUIQuery"
-
-  echo
-
-  comradenet_target_show "$ComradeNetTargetSSID" "$ComradeNetTargetEncryption" \
-    "$ComradeNetTargetChannel" "$ComradeNetTargetMAC" "$ComradeNetTargetMaker"
-
-  io_query_format_fields "" "$queryFieldOptionsFormat\n" \
-    sitesIdentifier[@] sitesLanguage[@]
-
-  echo
-
-  local site="${IOQueryFormatFields[0]}"
-  local siteLanguage="${IOQueryFormatFields[1]}"
-  local siteIdentifier="${site}_${siteLanguage}"
-
-  case "$site" in
-    "$CaptivePortalGenericInterfaceOption")
-      CaptivePortalUserInterface=$siteLanguage
-    #  source "$COMRADENETPath/attacks/Captive Portal/generic/languages/$siteLanguage.lang"
-    #  captive_portal_generic
-      ;;
-    "$COMRADENETGeneralBackOption")
-      captive_portal_unset_user_interface
-      return 1
-      ;;
-    *)
-      CaptivePortalUserInterface=$siteIdentifier
-      ;;
-  esac
+  CaptivePortalUserInterface=""
+  return 1
 }
-
 
 captive_portal_get_client_IP() {
   if [ -f "$CaptivePortalPassLog/$ComradeNetTargetSSIDClean-$ComradeNetTargetMAC-IP.log" ]; then
@@ -832,17 +766,12 @@ captive_portal_sed_replacement() {
 # Create different settings required for the script
 captive_portal_set_attack() {
   local -r attackPath="$COMRADENETPath/attacks/Captive Portal"
-  # Load and set the captive portal user interface to the workspace.
-  # Check whether it's a custom, generic, or invalid portal.
-  if [ -d "$attackPath/sites/$CaptivePortalUserInterface.portal" ]; then
-    cp -r "$attackPath/sites/$CaptivePortalUserInterface.portal" \
-      "$COMRADENETWorkspacePath/captive_portal"
-  elif [ -f "$attackPath/generic/languages/$CaptivePortalUserInterface.lang" ]; then
-    source "$attackPath/generic/languages/$CaptivePortalUserInterface.lang"
-    captive_portal_generic
-  else
+  # Load the single voucher portal into the workspace.
+  if [ ! -f "$attackPath/generic/languages/English.lang" ]; then
     return 1
   fi
+  source "$attackPath/generic/languages/English.lang"
+  captive_portal_generic
 
   local sedSSID sedMAC sedChannel
   sedSSID=$(captive_portal_sed_replacement "$(captive_portal_html_escape "$ComradeNetTargetSSID")")
@@ -1245,7 +1174,12 @@ captive_portal_generic() {
   # Text keys used in the pages. Each key is replaced by its value from the
   # language file (English.lang).
   local -a textKeys=(
-    DIALOG_WEB_BRAND DIALOG_WEB_TITLE DIALOG_WEB_LEDE
+    DIALOG_WEB_BRAND DIALOG_WEB_PANEL_TAG DIALOG_WEB_PANEL_TITLE
+    DIALOG_WEB_PANEL_TEXT
+    DIALOG_WEB_FEATURE_1_TITLE DIALOG_WEB_FEATURE_1_TEXT
+    DIALOG_WEB_FEATURE_2_TITLE DIALOG_WEB_FEATURE_2_TEXT
+    DIALOG_WEB_FEATURE_3_TITLE DIALOG_WEB_FEATURE_3_TEXT
+    DIALOG_WEB_TITLE DIALOG_WEB_LEDE
     DIALOG_WEB_LABEL DIALOG_WEB_PLACEHOLDER DIALOG_WEB_SUBMIT
     DIALOG_WEB_EMPTY DIALOG_WEB_CONNECTING DIALOG_WEB_NOTE
     DIALOG_WEB_HELP_TITLE DIALOG_WEB_HELP_TEXT
