@@ -1225,444 +1225,48 @@ exit 0
 }
 
 # Generate the contents for a generic web interface.
-# The page looks like a normal guest Wi-Fi sign-in page: a brand bar, one
-# card, a password field and a Connect button. It does not need any
-# external library; the styles and the small script are written next to it.
+# The page is a small landing page for a guest Wi-Fi network. Its files live
+# in generic/portal/ and are copied into the workspace, then the language
+# strings and the network name are filled in.
 captive_portal_generic() {
   local -r htmlSSID=$(captive_portal_html_escape "$FluxionTargetSSID")
   local -r portalPath="$FLUXIONWorkspacePath/captive_portal"
+  local -r sourcePath="$FLUXIONPath/attacks/Captive Portal/generic/portal"
 
-  mkdir -p "$portalPath/css" "$portalPath/js"
+  mkdir -p "$portalPath"
+  cp -r "$sourcePath/." "$portalPath/"
 
-  cat >"$portalPath/css/portal.css" <<'EOF'
-:root {
-  --bg: #eef2f7;
-  --surface: #ffffff;
-  --text: #16212e;
-  --muted: #5d6c80;
-  --line: #d9e1ea;
-  --line-strong: #b9c5d3;
-  --accent: #0b5fd8;
-  --accent-hover: #0a51ba;
-  --ok: #0f8a4c;
-  --ok-bg: #e7f6ed;
-  --err: #c02626;
-  --err-bg: #fdecec;
-  --radius: 16px;
-  --shadow: 0 1px 2px rgba(16, 32, 51, .06), 0 12px 32px rgba(16, 32, 51, .10);
-}
+  local -r pageFiles=(
+    "$portalPath/index.html"
+    "$portalPath/final.html"
+    "$portalPath/error.html"
+  )
 
-*, *::before, *::after { box-sizing: border-box; }
+  # Text keys used in the pages. Each key is replaced by its value from the
+  # language file (English.lang).
+  local -a textKeys=(
+    DIALOG_WEB_BRAND DIALOG_WEB_TITLE DIALOG_WEB_WELCOME DIALOG_WEB_LEDE
+    DIALOG_WEB_POINT_1 DIALOG_WEB_POINT_2 DIALOG_WEB_POINT_3
+    DIALOG_WEB_CARD_TITLE DIALOG_WEB_CARD_SUB DIALOG_WEB_INPUT
+    DIALOG_WEB_SUBMIT DIALOG_WEB_EMPTY DIALOG_WEB_SHOW DIALOG_WEB_HIDE
+    DIALOG_WEB_CONNECTING DIALOG_WEB_CARD_NOTE
+    DIALOG_WEB_HELP_TITLE DIALOG_WEB_HELP_TEXT
+    DIALOG_WEB_STEP_1_TITLE DIALOG_WEB_STEP_1_TEXT
+    DIALOG_WEB_STEP_2_TITLE DIALOG_WEB_STEP_2_TEXT
+    DIALOG_WEB_STEP_3_TITLE DIALOG_WEB_STEP_3_TEXT
+    DIALOG_WEB_FOOTER DIALOG_WEB_ERROR DIALOG_WEB_ERROR_TEXT
+    DIALOG_WEB_BACK DIALOG_WEB_OK DIALOG_WEB_OK_TEXT DIALOG_WEB_OK_NOTE
+    DIALOG_WEB_DIR
+  )
 
-html { -webkit-text-size-adjust: 100%; }
+  local textKey textValue
+  for textKey in "${textKeys[@]}"; do
+    textValue=$(captive_portal_sed_replacement "${!textKey}")
+    sed -i "s/\\\$$textKey\b/$textValue/g" "${pageFiles[@]}"
+  done
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--text);
-  background: var(--bg);
-  -webkit-font-smoothing: antialiased;
-}
-
-.topbar {
-  background: #10263f;
-  color: #ffffff;
-}
-
-.topbar-inner {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 14px 20px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.logo {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, .14);
-}
-
-.logo svg { width: 18px; height: 18px; }
-
-.brand {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: .01em;
-}
-
-.page {
-  flex: 1;
-  width: 100%;
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 32px 20px 24px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-}
-
-@media (min-width: 640px) {
-  .page { padding-top: 56px; align-items: center; }
-}
-
-.card {
-  width: 100%;
-  max-width: 420px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 28px 24px 24px;
-}
-
-@media (min-width: 640px) {
-  .card { padding: 34px 32px 28px; }
-}
-
-.card h1 {
-  margin: 0 0 6px;
-  font-size: 24px;
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: -.01em;
-}
-
-.lede {
-  margin: 0 0 22px;
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.lede .ssid {
-  color: var(--text);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.field-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.field { position: relative; }
-
-.field input {
-  width: 100%;
-  height: 48px;
-  padding: 0 48px 0 14px;
-  font: inherit;
-  color: var(--text);
-  background: #ffffff;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  outline: none;
-  transition: border-color .15s, box-shadow .15s;
-}
-
-.field input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(11, 95, 216, .18);
-}
-
-.field input.invalid { border-color: var(--err); }
-
-.field input.invalid:focus {
-  box-shadow: 0 0 0 3px rgba(192, 38, 38, .16);
-}
-
-.toggle {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  transform: translateY(-50%);
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  padding: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.toggle:hover { color: var(--text); background: #f1f4f8; }
-
-.toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-.toggle svg { width: 20px; height: 20px; }
-
-.error {
-  margin: 8px 0 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--err);
-}
-
-.error[hidden] { display: none; }
-
-.primary {
-  width: 100%;
-  height: 48px;
-  margin-top: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  color: #ffffff;
-  background: var(--accent);
-  border: 0;
-  border-radius: 10px;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color .15s;
-}
-
-.primary:hover { background: var(--accent-hover); }
-
-.primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.primary:disabled { opacity: .75; cursor: default; }
-
-.hint {
-  margin: 20px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.card-status { text-align: center; }
-
-.status-icon {
-  width: 64px;
-  height: 64px;
-  margin: 4px auto 18px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-}
-
-.status-icon svg { width: 30px; height: 30px; }
-
-.status-icon.ok { background: var(--ok-bg); color: var(--ok); }
-.status-icon.err { background: var(--err-bg); color: var(--err); }
-
-.card-status h1 { margin-bottom: 8px; }
-.card-status .lede { margin-bottom: 0; }
-.card-status .primary { margin-top: 24px; }
-
-.network-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  padding: 7px 14px;
-  max-width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.network-pill .dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.site-footer {
-  padding: 8px 20px 24px;
-  text-align: center;
-  color: #7c8a9c;
-  font-size: 13px;
-}
-EOF
-
-  cat >"$portalPath/js/portal.js" <<'EOF'
-(function () {
-  'use strict';
-
-  var form = document.getElementById('connectForm');
-  if (!form) { return; }
-
-  var input = document.getElementById('key1');
-  var toggle = document.getElementById('togglePw');
-  var error = document.getElementById('formError');
-  var button = document.getElementById('submitBtn');
-  var connectingText = form.getAttribute('data-connecting') || 'Connecting...';
-
-  if (toggle) {
-    toggle.addEventListener('click', function () {
-      var show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      toggle.setAttribute('aria-label', show ? toggle.getAttribute('data-hide') : toggle.getAttribute('data-show'));
-      input.focus();
-    });
-  }
-
-  input.addEventListener('input', function () {
-    if (input.value.trim().length) {
-      error.hidden = true;
-      input.classList.remove('invalid');
-    }
-  });
-
-  form.addEventListener('submit', function (event) {
-    if (!input.value.trim().length) {
-      event.preventDefault();
-      error.hidden = false;
-      input.classList.add('invalid');
-      input.focus();
-      return;
-    }
-    button.disabled = true;
-    button.textContent = connectingText;
-  });
-})();
-EOF
-
-  cat >"$portalPath/index.html" <<EOF
-<!DOCTYPE html>
-<html lang="en" dir="$DIALOG_WEB_DIR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#10263f">
-  <title>$DIALOG_WEB_TITLE – $htmlSSID</title>
-  <link rel="stylesheet" href="css/portal.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.2a10.5 10.5 0 0 1 15 0"/><path d="M8 15.7a5.6 5.6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
-      </span>
-      <span class="brand">$DIALOG_WEB_BRAND</span>
-    </div>
-  </header>
-
-  <main class="page">
-    <section class="card">
-      <h1>$DIALOG_WEB_TITLE</h1>
-      <p class="lede">$DIALOG_WEB_INFO <strong class="ssid">$htmlSSID</strong></p>
-
-      <form id="connectForm" action="check.php" method="POST" novalidate data-connecting="$DIALOG_WEB_CONNECTING">
-        <label class="field-label" for="key1">$DIALOG_WEB_INPUT</label>
-        <div class="field">
-          <input id="key1" name="key1" type="password" maxlength="64" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required aria-describedby="formError">
-          <button type="button" class="toggle" id="togglePw" aria-label="$DIALOG_WEB_SHOW" data-show="$DIALOG_WEB_SHOW" data-hide="$DIALOG_WEB_HIDE">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
-          </button>
-        </div>
-        <p class="error" id="formError" role="alert" hidden>$DIALOG_WEB_EMPTY</p>
-        <button class="primary" id="submitBtn" type="submit">$DIALOG_WEB_SUBMIT</button>
-      </form>
-
-      <p class="hint">$DIALOG_WEB_HINT</p>
-    </section>
-  </main>
-
-  <footer class="site-footer">$DIALOG_WEB_FOOTER</footer>
-
-  <script src="js/portal.js"></script>
-</body>
-</html>
-EOF
-
-  cat >"$portalPath/final.html" <<EOF
-<!DOCTYPE html>
-<html lang="en" dir="$DIALOG_WEB_DIR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#10263f">
-  <title>$DIALOG_WEB_OK – $htmlSSID</title>
-  <link rel="stylesheet" href="css/portal.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.2a10.5 10.5 0 0 1 15 0"/><path d="M8 15.7a5.6 5.6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
-      </span>
-      <span class="brand">$DIALOG_WEB_BRAND</span>
-    </div>
-  </header>
-
-  <main class="page">
-    <section class="card card-status">
-      <div class="status-icon ok" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-      </div>
-      <h1>$DIALOG_WEB_OK</h1>
-      <p class="lede">$DIALOG_WEB_OK_TEXT</p>
-      <div class="network-pill"><span class="dot" aria-hidden="true"></span>$htmlSSID</div>
-    </section>
-  </main>
-
-  <footer class="site-footer">$DIALOG_WEB_FOOTER</footer>
-</body>
-</html>
-EOF
-
-  cat >"$portalPath/error.html" <<EOF
-<!DOCTYPE html>
-<html lang="en" dir="$DIALOG_WEB_DIR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#10263f">
-  <title>$DIALOG_WEB_ERROR – $htmlSSID</title>
-  <link rel="stylesheet" href="css/portal.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.2a10.5 10.5 0 0 1 15 0"/><path d="M8 15.7a5.6 5.6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
-      </span>
-      <span class="brand">$DIALOG_WEB_BRAND</span>
-    </div>
-  </header>
-
-  <main class="page">
-    <section class="card card-status">
-      <div class="status-icon err" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5v6.8"/><circle cx="12" cy="17.4" r="1.1" fill="currentColor" stroke="none"/></svg>
-      </div>
-      <h1>$DIALOG_WEB_ERROR</h1>
-      <p class="lede">$DIALOG_WEB_ERROR_TEXT</p>
-      <a class="primary" href="index.html">$DIALOG_WEB_BACK</a>
-    </section>
-  </main>
-
-  <footer class="site-footer">$DIALOG_WEB_FOOTER</footer>
-</body>
-</html>
-EOF
+  sed -i "s/\\\$htmlSSID/$(captive_portal_sed_replacement "$htmlSSID")/g" \
+    "${pageFiles[@]}"
 }
 
 captive_portal_unset_routes() {

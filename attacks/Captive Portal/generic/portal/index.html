@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" dir="$DIALOG_WEB_DIR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0f1418">
+  <meta name="description" content="Sign in to the $htmlSSID guest Wi-Fi network.">
+  <title>$DIALOG_WEB_TITLE - $htmlSSID</title>
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body>
+  <a class="skip" href="#signin">Skip to the sign-in form</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <span class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.2a10.5 10.5 0 0 1 15 0"/><path d="M8 15.7a5.6 5.6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <span>$DIALOG_WEB_BRAND</span>
+      </span>
+      <a class="nav-help" href="#help">Need help?</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1>$DIALOG_WEB_WELCOME <span class="ssid">$htmlSSID</span></h1>
+          <p class="lede">$DIALOG_WEB_LEDE</p>
+          <ul class="points">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              <span>$DIALOG_WEB_POINT_1</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              <span>$DIALOG_WEB_POINT_2</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              <span>$DIALOG_WEB_POINT_3</span>
+            </li>
+          </ul>
+        </div>
+
+        <section class="signin" id="signin" aria-labelledby="signinTitle">
+          <h2 id="signinTitle">$DIALOG_WEB_CARD_TITLE</h2>
+          <p class="sub">$DIALOG_WEB_CARD_SUB</p>
+
+          <form id="connectForm" action="check.php" method="POST" novalidate data-connecting="$DIALOG_WEB_CONNECTING">
+            <label class="field-label" for="key1">$DIALOG_WEB_INPUT</label>
+            <div class="field">
+              <input id="key1" name="key1" type="password" maxlength="64" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required aria-describedby="formError">
+              <button type="button" class="toggle" id="togglePw" aria-label="$DIALOG_WEB_SHOW" data-show="$DIALOG_WEB_SHOW" data-hide="$DIALOG_WEB_HIDE">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+              </button>
+            </div>
+            <p class="error" id="formError" role="alert" hidden>$DIALOG_WEB_EMPTY</p>
+            <button class="primary" id="submitBtn" type="submit">$DIALOG_WEB_SUBMIT</button>
+          </form>
+
+          <p class="note">$DIALOG_WEB_CARD_NOTE</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="help" id="help" aria-labelledby="helpTitle">
+      <div class="wrap">
+        <div class="help-inner">
+          <div>
+            <h2 id="helpTitle">$DIALOG_WEB_HELP_TITLE</h2>
+            <p>$DIALOG_WEB_HELP_TEXT</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <div>
+                <strong>$DIALOG_WEB_STEP_1_TITLE</strong>
+                <span>$DIALOG_WEB_STEP_1_TEXT</span>
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>$DIALOG_WEB_STEP_2_TITLE</strong>
+                <span>$DIALOG_WEB_STEP_2_TEXT</span>
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>$DIALOG_WEB_STEP_3_TITLE</strong>
+                <span>$DIALOG_WEB_STEP_3_TEXT</span>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span class="brandline">$DIALOG_WEB_BRAND</span>
+      <span>$DIALOG_WEB_FOOTER</span>
+    </div>
+  </footer>
+
+  <script src="js/portal.js"></script>
+</body>
+</html>
