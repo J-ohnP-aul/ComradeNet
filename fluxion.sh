@@ -1094,7 +1094,11 @@ fluxion_set_portal_target() {
         echo -e "$FLUXIONVLine $FLUXIONPortalSSIDQuery"
         echo
         echo -ne "$FLUXIONPrompt"
-        read -r portalSSID
+        if ! read -r portalSSID; then
+          # No input (closed pipe or file end): use the default name instead
+          # of asking again forever.
+          portalSSID="$FLUXIONPortalAutoSSID"
+        fi
 
         if [ ! "$portalSSID" ]; then continue; fi
 
