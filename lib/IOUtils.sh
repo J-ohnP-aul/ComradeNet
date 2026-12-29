@@ -96,8 +96,11 @@ io_query_format_fields() {
   local __io_query_format_fields__indexes=($(seq $__io_query_format_fields__record_count))
 
   if [ ! -z "$1" ]; then
-    if [ "$(type -t $(echo -e "$IOUtilsHeader" | grep -vE '\s'))" = "function" ]; then $IOUtilsHeader
-    else echo -e "$IOUtilsHeader"; fi
+    if type -t "$IOUtilsHeader" &> /dev/null; then
+      "$IOUtilsHeader"
+    else
+      echo -e "$IOUtilsHeader"
+    fi
 
     echo -e "$__io_query_format_fields__query"
     echo
@@ -122,7 +125,7 @@ io_query_choice() {
   fi
 
   __io_query_choice__query=$([ -z "$1" ] && echo -n "" || echo -ne "$FLUXIONVLine $1\n")
-  io_query_format_fields "$__io_query_choice__query" "\t$CRed[$CSYel%d$CClr$CRed]$CClr %b\n" $2
+  io_query_format_fields "$__io_query_choice__query" "\t$CRed[$CSYel%d$CClr$CRed]$CClr %b$CClr\n" $2
 
   IOQueryChoice="${IOQueryFormatFields[0]}"
 }

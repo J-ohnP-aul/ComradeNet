@@ -34,17 +34,6 @@ function interface_list_all() {
   InterfaceListAll=("${InterfaceListAll[@]//\/sys\/class\/net\//}")
 }
 
-# Returns an array of interfaces pertaining to a physical device.
-function interface_list_real() {
-  InterfaceListReal=()
-  interface_list_all
-  local __interface_list_real__candidate
-  for __interface_list_real__candidate in "${InterfaceListAll[@]}"; do
-    if interface_is_real $__interface_list_real__candidate; then InterfaceListReal+=("$__interface_list_real__candidate")
-    fi
-  done
-}
-
 # Returns an array of interfaces pertaining to a wireless device.
 function interface_list_wireless() {
   InterfaceListWireless=()
@@ -110,9 +99,17 @@ function interface_hardware() {
 }
 
 function interface_chipset() {
+  # Clear previous values to avoid stale chipset info when detection fails.
+  InterfaceChipset=""
+  InterfaceHardwareBus=""
+  InterfaceHardwareID=""
+
   if [ ! "$1" ]; then return 1; fi
 
-  if ! interface_hardware "$1"; then return 2; fi
+  if ! interface_hardware "$1"; then
+    InterfaceChipset="Unknown device chipset"
+    return 2
+  fi
 
   case "$InterfaceHardwareBus" in
   "usb")
@@ -132,6 +129,61 @@ function interface_chipset() {
     InterfaceChipset="Unknown device chipset & device bus."
     ;;
   esac
+
+  # Ensure we never leak a previous value on unexpected paths.
+  if [ -z "$InterfaceChipset" ]; then InterfaceChipset="Unknown device chipset"; fi
+}
+
+function interface_bands() {
+	if [ ! "$1" ]; then return 1; fi
+	InterfaceBands=""
+	interface_physical "$1"
+	if [ ! "$InterfacePhysical" ]; then return 2; fi
+	local __interface_bands__iw
+	__interface_bands__iw=$(command -v iw 2>/dev/null || echo /usr/sbin/iw)
+	if [ ! -x "$__interface_bands__iw" ]; then return 3; fi
+	local __interface_bands__info
+	__interface_bands__info=$("$__interface_bands__iw" phy "$InterfacePhysical" info 2>/dev/null)
+	if [ ! "$__interface_bands__info" ]; then return 4; fi
+	local __interface_bands__list=""
+	if echo "$__interface_bands__info" | grep -qE "24[0-9][0-9][.0-9]* MHz"; then __interface_bands__list="2.4GHz"; fi
+	if echo "$__interface_bands__info" | grep -qE "5[0-9]{3}[.0-9]* MHz"; then
+		[ "$__interface_bands__list" ] && __interface_bands__list="$__interface_bands__list/" || true
+		__interface_bands__list="${__interface_bands__list}5GHz"
+	fi
+	if echo "$__interface_bands__info" | grep -qE "6[0-9]{3}[.0-9]* MHz"; then
+		[ "$__interface_bands__list" ] && __interface_bands__list="$__interface_bands__list/" || true
+		__interface_bands__list="${__interface_bands__list}6GHz"
+	fi
+	InterfaceBands="${__interface_bands__list:-unknown}"
+}
+
+# Returns the bus type of a wireless interface (usb, pci, or unknown).
+# Result is stored in InterfaceBus.
+function interface_bus() {
+	if [ ! "$1" ]; then return 1; fi
+	InterfaceBus=""
+	local __device_path
+	__device_path=$(readlink -f "/sys/class/net/$1/device" 2>/dev/null)
+	if [ ! "$__device_path" ] || [ ! -d "$__device_path" ]; then
+		InterfaceBus="unknown"
+		return 2
+	fi
+	local __uevent="$__device_path/uevent"
+	if [ -f "$__uevent" ]; then
+		if grep -q "^MODALIAS=usb:" "$__uevent" 2>/dev/null; then
+			InterfaceBus="usb"; return 0
+		elif grep -q "^MODALIAS=pci:" "$__uevent" 2>/dev/null; then
+			InterfaceBus="pci"; return 0
+		elif grep -q "^MODALIAS=sdio:" "$__uevent" 2>/dev/null; then
+			InterfaceBus="sdio"; return 0
+		fi
+	fi
+	# Fallback: check the resolved device path for bus indicators.
+	if echo "$__device_path" | grep -q "/usb[0-9]*/"; then
+		InterfaceBus="usb"; return 0
+	fi
+	InterfaceBus="unknown"
 }
 
 function interface_state() {
@@ -170,13 +222,30 @@ function interface_reidentify() {
     then return 2
   fi
 
+  # Check if interface already has the desired name
+  if [ "$__interface_reidentify__oldIdentifier" = "$__interface_reidentify__newIdentifier" ]; then
+    return 0
+  fi
+
   if ! interface_set_state $__interface_reidentify__oldIdentifier down
     then return 3
   fi
 
   # TODO: Add alternatives to 'ip' in case of failure.
-  ip link set $__interface_reidentify__oldIdentifier name $__interface_reidentify__newIdentifier
-  return $?
+  ip link set $__interface_reidentify__oldIdentifier name $__interface_reidentify__newIdentifier 2>/dev/null
+  local result=$?
+  
+  # If rename failed because name already exists, check if it's our interface
+  if [ $result -ne 0 ]; then
+    if ip link show "$__interface_reidentify__newIdentifier" &>/dev/null; then
+      # Name exists - if old interface is gone, assume it was already renamed
+      if ! ip link show "$__interface_reidentify__oldIdentifier" &>/dev/null; then
+        return 0
+      fi
+    fi
+  fi
+  
+  return $result
 }
 
 # FLUXSCRIPT END
