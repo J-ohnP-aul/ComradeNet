@@ -2,39 +2,44 @@
   'use strict';
 
   var form = document.getElementById('connectForm');
-  if (!form) { return; }
+  if (form) {
+    var input = document.getElementById('key1');
+    var error = document.getElementById('formError');
+    var button = document.getElementById('submitBtn');
+    var connectingText = form.getAttribute('data-connecting') || 'Checking...';
 
-  var input = document.getElementById('key1');
-  var toggle = document.getElementById('togglePw');
-  var error = document.getElementById('formError');
-  var button = document.getElementById('submitBtn');
-  var connectingText = form.getAttribute('data-connecting') || 'Connecting...';
+    input.addEventListener('input', function () {
+      if (input.value.trim().length) {
+        error.hidden = true;
+        input.classList.remove('invalid');
+      }
+    });
 
-  if (toggle) {
-    toggle.addEventListener('click', function () {
-      var show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      toggle.setAttribute('aria-label', show ? toggle.getAttribute('data-hide') : toggle.getAttribute('data-show'));
-      input.focus();
+    form.addEventListener('submit', function (event) {
+      if (!input.value.trim().length) {
+        event.preventDefault();
+        error.hidden = false;
+        input.classList.add('invalid');
+        input.focus();
+        return;
+      }
+      button.disabled = true;
+      button.textContent = connectingText;
     });
   }
 
-  input.addEventListener('input', function () {
-    if (input.value.trim().length) {
-      error.hidden = true;
-      input.classList.remove('invalid');
-    }
-  });
+  // Success page: close the portal window, so the guest sees it vanish.
+  // The button is the fallback for browsers that block a script close.
+  var closer = document.getElementById('closeBtn');
+  if (closer) {
+    closer.addEventListener('click', function () {
+      window.close();
+    });
+  }
 
-  form.addEventListener('submit', function (event) {
-    if (!input.value.trim().length) {
-      event.preventDefault();
-      error.hidden = false;
-      input.classList.add('invalid');
-      input.focus();
-      return;
-    }
-    button.disabled = true;
-    button.textContent = connectingText;
-  });
+  if (document.body.hasAttribute('data-autoclose')) {
+    window.setTimeout(function () {
+      window.close();
+    }, 1500);
+  }
 })();
